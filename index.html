@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Cyprus Smart Twin (Open Source)</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        /* 1. THE DARK SCI-FI THEME */
+        body { margin: 0; background: #0b0f19; font-family: 'Segoe UI', sans-serif; }
+        #map { height: 100vh; width: 100vw; background: #0b0f19; }
+
+        /* 2. FORCE DARK MODE ON THE MAP TILES */
+        .leaflet-tile-pane { 
+            filter: invert(100%) hue-rotate(180deg) brightness(80%) contrast(90%); 
+        }
+
+        /* 3. DASHBOARD OVERLAY */
+        .hud-panel {
+            position: absolute; top: 20px; right: 20px; z-index: 1000;
+            background: rgba(0, 10, 20, 0.9);
+            border: 1px solid #00FFFF;
+            color: #fff;
+            padding: 20px;
+            width: 220px;
+            border-radius: 8px;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.2);
+        }
+        .hud-title { color: #00FFFF; font-size: 18px; font-weight: bold; margin-bottom: 15px; border-bottom: 1px solid #333; padding-bottom: 10px;}
+        .sector-item { display: flex; align-items: center; margin-bottom: 12px; font-size: 14px; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; margin-right: 10px; box-shadow: 0 0 5px currentColor; }
+
+        /* 4. CUSTOM MARKERS (The "Data Nodes") */
+        .glowing-node {
+            background-color: rgba(0, 255, 255, 0.2);
+            border: 2px solid #00FFFF;
+            border-radius: 50%;
+            box-shadow: 0 0 15px #00FFFF, inset 0 0 10px #00FFFF;
+            animation: pulse 3s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="map"></div>
+
+    <div class="hud-panel">
+        <div class="hud-title">CYPRUS SMART GRID</div>
+        <div class="sector-item"><div class="dot" style="background:#FF0055;"></div>AI Hub (Nicosia)</div>
+        <div class="sector-item"><div class="dot" style="background:#00AAFF;"></div>Water/Port (Limassol)</div>
+        <div class="sector-item"><div class="dot" style="background:#00FF99;"></div>Transport (Larnaca)</div>
+        <div class="sector-item"><div class="dot" style="background:#FFFF00;"></div>Energy (Paphos)</div>
+    </div>
+
+    <script>
+        // 1. INITIALIZE MAP (Centered on Cyprus)
+        var map = L.map('map', {
+            center: [35.0, 33.2], // Cyprus Coordinates
+            zoom: 9,
+            zoomControl: false // Hide default buttons for clean look
+        });
+
+        // 2. ADD MAP TILES (Using a free CartoDB Dark layer)
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap &copy; CARTO',
+            subdomains: 'abcd',
+            maxZoom: 19
+        }).addTo(map);
+
+        // 3. DEFINE CITIES (Locations)
+        var cities = {
+            nicosia:  [35.1856, 33.3823],
+            limassol: [34.7071, 33.0413],
+            larnaca:  [34.9180, 33.6290],
+            paphos:   [34.7720, 32.4218],
+            famagusta:[35.1149, 33.9389]
+        };
+
+        // 4. DRAW CONNECTIONS (The Neon Lines)
+        var connectionStyle = { color: '#00FFFF', weight: 3, opacity: 0.6, dashArray: '10, 10' };
+        
+        // Hub Connections (Nicosia to others)
+        L.polyline([cities.nicosia, cities.limassol], connectionStyle).addTo(map);
+        L.polyline([cities.nicosia, cities.larnaca], connectionStyle).addTo(map);
+        L.polyline([cities.nicosia, cities.paphos], connectionStyle).addTo(map);
+        L.polyline([cities.nicosia, cities.famagusta], connectionStyle).addTo(map);
+        
+        // Coastal Connections
+        L.polyline([cities.paphos, cities.limassol], { color: '#00AAFF', weight: 3 }).addTo(map);
+        L.polyline([cities.limassol, cities.larnaca], { color: '#00AAFF', weight: 3 }).addTo(map);
+
+        // 5. ADD GLOWING CITY NODES
+        // Function to create a custom marker
+        function addNode(coords, color, size) {
+            var icon = L.divIcon({
+                className: 'custom-div-icon',
+                html: `<div style="
+                    width:${size}px; height:${size}px; 
+                    background:${color}; 
+                    border-radius:50%; 
+                    box-shadow: 0 0 20px ${color};
+                    opacity: 0.8;
+                    border: 2px solid white;"></div>`,
+                iconSize: [size, size],
+                iconAnchor: [size/2, size/2]
+            });
+            L.marker(coords, {icon: icon}).addTo(map);
+        }
+
+        // Add the nodes
+        addNode(cities.nicosia, '#FF0055', 40); // Big Red Hub
+        addNode(cities.limassol, '#00AAFF', 30); // Blue Port
+        addNode(cities.larnaca, '#00FF99', 25);  // Green Transport
+        addNode(cities.paphos, '#FFFF00', 25);   // Yellow Energy
+        addNode(cities.famagusta, '#AA00FF', 20); // Purple Link
+
+    </script>
+</body>
+</html>
